@@ -14,7 +14,6 @@ public class OrderService {
     private final ProductRepository productRepository;
     private final CustomerRepository customerRepository;
     private final OrderRepository orderRepository;
-    private final OrderItemRepository orderItemRepository;
     private final PricingCalculator pricingCalculator = new PricingCalculator();
     private final OrderValidator orderValidator;
     private final OrderEmailService orderEmailService;
@@ -23,13 +22,11 @@ public class OrderService {
             ProductRepository productRepository,
             CustomerRepository customerRepository,
             OrderRepository orderRepository,
-            OrderItemRepository orderItemRepository,
             OrderValidator orderValidator,
             OrderEmailService orderEmailService) {
         this.productRepository = productRepository;
         this.customerRepository = customerRepository;
         this.orderRepository = orderRepository;
-        this.orderItemRepository = orderItemRepository;
         this.orderValidator = orderValidator;
         this.orderEmailService = orderEmailService;
     }
@@ -58,14 +55,15 @@ public class OrderService {
                 firstName, lastName, request.customerAddress(), request.customerPhone());
         Customer customer = customerRepository.findByFirstNameAndLastNameAndAddressAndPhone(
                 firstName, lastName, request.customerAddress(), request.customerPhone());
-        Order order = orderRepository.save(new Order(customer, "new"));
+        Order order = new Order(customer, "new");
 
         for (int i = 0; i < products.size(); i++) {
             Product product = products.get(i);
             int quantity = lineItems.get(i).quantity();
-            orderItemRepository.save(new OrderItem(order.getId(), product, quantity));
+            order.addItem(product, quantity);
         }
 
+        orderRepository.save(order);
         orderEmailService.sendConfirmationEmail(request.customerFullName(), order.getId(), total);
 
         return order;
